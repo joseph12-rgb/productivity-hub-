@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <!-- Meta Tag Mobile Viewport & PWA -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ProductivityHub">
+  
+  <!-- Konfigurasi Web App Manifest (PWA Siap Pasang di HP) -->
+  <link rel="manifest" href="data:application/manifest+json;utf-8,%7B%22name%22%3A%22Productivity%20Hub%22%2C%22short_name%22%3A%22ProdHub%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f8fafc%22%2C%22theme_color%22%3A%22%230f766e%22%7D">
+
+  <title>Productivity Hub - Asisten Belajar Mobile</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            teal: {
+              700: '#0f766e',
+              500: '#14b8a6',
+              50: '#f0fdfa',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Pengaturan dasar untuk pengalaman mobile yang halus */
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Custom Scrollbar untuk area konten di dalam bingkai ponsel */
+    .mobile-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .mobile-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .mobile-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+
+    /* Animasi Transisi Tab */
+    .tab-panel {
+      animation: fadeIn 0.22s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Lingkaran Progress SVG Pomodoro */
+    .progress-ring__circle {
+      transition: stroke-dashoffset 0.35s linear;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center items-start sm:py-6 bg-[#f1f5f9] text-slate-800">
+
+  <!-- Kontainer Utama Smartphone (Maksimal 420px di Desktop, 100% di HP) -->
+  <div id="app-shell" class="w-full max-w-[420px] min-h-screen sm:min-h-[820px] sm:h-[820px] bg-slate-50 sm:rounded-[36px] sm:shadow-2xl sm:border sm:border-slate-200/80 flex flex-col relative overflow-hidden">
+
+    <!-- Header Aplikasi -->
+    <header class="bg-[#0f766e] text-white px-5 pt-5 pb-4 rounded-b-3xl shadow-md z-10 shrink-0">
+      <div class="flex items-center justify-between">
+        <div>
+          <p id="header-greeting" class="text-teal-100 text-xs font-medium tracking-wide">Halo, Pelajar Hebat! 👋</p>
+          <h1 class="text-xl font-bold tracking-tight mt-0.5">Productivity Hub</h1>
+        </div>
+        <!-- Indikator Ringkas Progres Tugas -->
+        <div class="bg-white/15 backdrop-blur-sm px-3 py-1.5 rounded-2xl border border-white/20 text-right">
+          <span id="header-stats" class="text-xs font-semibold text-white block">0/0 Selesai</span>
+          <span id="header-date" class="text-[10px] text-teal-100 block">Hari ini</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Area Konten Utama (Scrollable, dengan ruang bawah untuk Bottom Navigation) -->
+    <main class="flex-1 overflow-y-auto mobile-scroll px-4 pt-4 pb-28">
+
+      <!-- ========================================================= -->
+      <!-- TAB 1: SMART TODO MOBILE                                  -->
+      <!-- ========================================================= -->
+      <section id="tab-todo" class="tab-panel space-y-4">
+        
+        <!-- Kartu Form Input Cepat -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+          <h2 class="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-[#14b8a6]"></span>
+            Tambah Tugas Sekolah
+          </h2>
+
+          <form id="todo-form" class="space-y-3">
+            <div>
+              <input 
+                type="text" 
+                id="todo-input" 
+                placeholder="Contoh: Kerjakan latihan Matematika Bab 3..." 
+                required
+                class="w-full min-h-[46px] px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#14b8a6] focus:bg-white transition"
+              >
+            </div>
+
+            <!-- Pemilih Prioritas Berbentuk Pill (Ramah Jempol min 44px) -->
+            <div>
+              <label class="text-xs font-medium text-slate-500 block mb-1.5">Skala Prioritas:</label>
+              <div class="grid grid-cols-3 gap-2" id="priority-selector">
+                <button type="button" data-priority="high" class="priority-btn min-h-[44px] rounded-full text-xs font-semibold border transition flex items-center justify-center gap-1.5 bg-red-50 text-red-600 border-red-300 ring-2 ring-red-500/30">
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#ef4444]"></span>
+                  Tinggi
+                </button>
+                <button type="button" data-priority="medium" class="priority-btn min-h-[44px] rounded-full text-xs font-semibold border transition flex items-center justify-center gap-1.5 bg-white text-slate-600 border-slate-200 hover:bg-amber-50">
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>
+                  Sedang
+                </button>
+                <button type="button" data-priority="low" class="priority-btn min-h-[44px] rounded-full text-xs font-semibold border transition flex items-center justify-center gap-1.5 bg-white text-slate-600 border-slate-200 hover:bg-emerald-50">
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#10b981]"></span>
+                  Rendah
+                </button>
+              </div>
+            </div>
+
+            <button 
+              type="submit" 
+              class="w-full min-h-[46px] bg-[#0f766e] hover:bg-[#115e59] active:scale-[0.98] text-white font-semibold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Tambah ke Daftar
+            </button>
+          </form>
+        </div>
+
+        <!-- Tab Filter Kategori -->
+        <div class="bg-slate-200/70 p-1 rounded-xl grid grid-cols-3 gap-1">
+          <button type="button" data-filter="all" class="filter-btn min-h-[40px] rounded-lg text-xs font-semibold bg-white text-[#0f766e] shadow-sm transition">
+            Semua (<span id="count-all">0</span>)
+          </button>
+          <button type="button" data-filter="active" class="filter-btn min-h-[40px] rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-800 transition">
+            Aktif (<span id="count-active">0</span>)
+          </button>
+          <button type="button" data-filter="completed" class="filter-btn min-h-[40px] rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-800 transition">
+            Selesai (<span id="count-completed">0</span>)
+          </button>
+        </div>
+
+        <!-- Daftar Kartu Sentuh Todo -->
+        <div id="todo-list" class="space-y-2.5">
+          <!-- Item Todo dirender secara dinamis lewat JavaScript -->
+        </div>
+
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 2: FOKUS POMODORO & ALARM AUDIO                       -->
+      <!-- ========================================================= -->
+      <section id="tab-pomodoro" class="tab-panel hidden space-y-4">
+        
+        <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 text-center">
+          <!-- Pemilih Mode Sesi -->
+          <div class="bg-slate-100 p-1.5 rounded-2xl grid grid-cols-2 gap-1.5 mb-6">
+            <button 
+              type="button" 
+              id="mode-focus" 
+              class="min-h-[44px] px-2 rounded-xl text-xs font-bold bg-[#0f766e] text-white shadow-sm transition"
+            >
+              Fokus Belajar 25m
+            </button>
+            <button 
+              type="button" 
+              id="mode-break" 
+              class="min-h-[44px] px-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition"
+            >
+              Istirahat Santai 5m
+            </button>
+          </div>
+
+          <!-- Tampilan Lingkaran Waktu Besar -->
+          <div class="relative w-56 h-56 mx-auto my-2 flex items-center justify-center">
+            <svg class="w-full h-full" viewBox="0 0 220 220">
+              <!-- Lingkaran Latar -->
+              <circle 
+                cx="110" cy="110" r="96" 
+                fill="none" 
+                stroke="#e2e8f0" 
+                stroke-width="10"
+              />
+              <!-- Lingkaran Progres -->
+              <circle 
+                id="pomodoro-ring"
+                class="progress-ring__circle"
+                cx="110" cy="110" r="96" 
+                fill="none" 
+                stroke="#14b8a6" 
+                stroke-width="10"
+                stroke-linecap="round"
+                stroke-dasharray="603.19"
+                stroke-dashoffset="0"
+              />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span id="timer-status-badge" class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-teal-50 text-[#0f766e] mb-1">
+                Siap Fokus
+              </span>
+              <div id="timer-display" class="text-5xl font-extrabold text-slate-800 tracking-tight tabular-nums">
+                25:00
+              </div>
+              <p id="timer-subtitle" class="text-xs text-slate-400 mt-1">Jauhkan gangguan HP sejenak</p>
+            </div>
+          </div>
+
+          <!-- Tombol Kontrol Ramah Jempol (Minimal 44px+) -->
+          <div class="grid grid-cols-3 gap-2.5 mt-6">
+            <button 
+              type="button" 
+              id="btn-start" 
+              class="min-h-[50px] bg-[#0f766e] hover:bg-[#115e59] active:scale-95 text-white font-bold text-sm rounded-2xl shadow-md transition flex items-center justify-center gap-1.5"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+              Mulai
+            </button>
+
+            <button 
+              type="button" 
+              id="btn-pause" 
+              class="min-h-[50px] bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-bold text-sm rounded-2xl shadow-md transition flex items-center justify-center gap-1.5 disabled:opacity-40"
+              disabled
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+              </svg>
+              Jeda
+            </button>
+
+            <button 
+              type="button" 
+              id="btn-reset" 
+              class="min-h-[50px] bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold text-sm rounded-2xl border border-slate-200 transition flex items-center justify-center gap-1.5"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <!-- Tips Siklus Pomodoro & Tombol Tes Suara Alarm -->
+        <div class="bg-teal-50/80 border border-teal-100 p-4 rounded-2xl flex items-center justify-between gap-3">
+          <div class="text-xs text-teal-900 leading-relaxed">
+            <strong class="block font-bold text-[#0f766e]">Aturan 25 + 5 Menit:</strong>
+            Fokus penuh satu materi selama 25 menit, lalu istirahat 5 menit saat alarm berbunyi.
+          </div>
+          <button 
+            type="button" 
+            id="btn-test-sound"
+            class="min-h-[44px] px-3 bg-white border border-teal-200 text-[#0f766e] text-xs font-semibold rounded-xl shrink-0 hover:bg-teal-100/50 active:scale-95 transition"
+            title="Uji nada alarm Web Audio API"
+          >
+            🔔 Tes Alarm
+          </button>
+        </div>
+
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 3: JURNAL REFLEKSI BELAJAR MANDIRI                    -->
+      <!-- ========================================================= -->
+      <section id="tab-journal" class="tab-panel hidden space-y-4">
+        
+        <!-- Form Catatan Refleksi -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+          <h2 class="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-[#0f766e]"></span>
+            Jurnal Refleksi Kilat
+          </h2>
+
+          <form id="journal-form" class="space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+              <!-- Input Tanggal Otomatis -->
+              <div>
+                <label for="journal-date" class="text-xs font-medium text-slate-500 block mb-1">Tanggal</label>
+                <input 
+                  type="date" 
+                  id="journal-date" 
+                  required
+                  class="w-full min-h-[44px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#14b8a6]"
+                >
+              </div>
+
+              <!-- Pilihan Mata Pelajaran -->
+              <div>
+                <label for="journal-subject" class="text-xs font-medium text-slate-500 block mb-1">Mata Pelajaran</label>
+                <select 
+                  id="journal-subject" 
+                  required
+                  class="w-full min-h-[44px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#14b8a6]"
+                >
+                  <option value="Informatika / ICT">Informatika / ICT</option>
+                  <option value="Matematika">Matematika</option>
+                  <option value="IPA (Fisika/Biologi)">IPA</option>
+                  <option value="Bahasa Inggris">Bahasa Inggris</option>
+                  <option value="Bahasa Indonesia">Bahasa Indonesia</option>
+                  <option value="IPS">IPS</option>
+                  <option value="Persiapan Ujian SMA">Persiapan Ujian SMA</option>
+                  <option value="Lainnya">Lainnya</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Kolom Teks Catatan Refleksi -->
+            <div>
+              <label for="journal-note" class="text-xs font-medium text-slate-500 block mb-1">
+                Apa yang berhasil dipahami & perlu ditanyakan ke guru?
+              </label>
+              <textarea 
+                id="journal-note" 
+                rows="3" 
+                required
+                placeholder="Hari ini saya memahami cara kerja PWA & LocalStorage. Bagian yang masih perlu ditanyakan..."
+                class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#14b8a6] focus:bg-white transition"
+              ></textarea>
+            </div>
+
+            <button 
+              type="submit" 
+              class="w-full min-h-[46px] bg-[#0f766e] hover:bg-[#115e59] active:scale-[0.98] text-white font-semibold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              Simpan Catatan Refleksi
+            </button>
+          </form>
+        </div>
+
+        <!-- Daftar Riwayat Catatan -->
+        <div>
+          <div class="flex items-center justify-between mb-2.5 px-1">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Riwayat Belajar</h3>
+            <span id="journal-count" class="text-xs font-semibold text-[#0f766e]">0 Catatan</span>
+          </div>
+          
+          <div id="journal-list" class="space-y-3">
+            <!-- Kartu Jurnal dirender dinamis lewat JavaScript -->
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- MENU NAVIGASI BAWAH (BOTTOM NAVIGATION BAR - THUMB ZONE)  -->
+    <!-- ========================================================= -->
+    <nav class="fixed sm:absolute bottom-0 left-0 right-0 max-w-[420px] mx-auto bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 py-2 z-30 shadow-[0_-4px_20px_rgba(0,0,0,0.04)]">
+      <div class="grid grid-cols-3 gap-2">
+        
+        <!-- Tab 1: Tugas (Ikon Check-Square) -->
+        <button 
+          type="button" 
+          data-target="tab-todo" 
+          class="nav-tab min-h-[52px] rounded-2xl flex flex-col items-center justify-center gap-1 text-[#0f766e] bg-teal-50 font-bold transition"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span class="text-[11px]">Tugas</span>
+        </button>
+
+        <!-- Tab 2: Fokus (Ikon Timer) -->
+        <button 
+          type="button" 
+          data-target="tab-pomodoro" 
+          class="nav-tab min-h-[52px] rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-slate-800 font-medium transition"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span class="text-[11px]">Fokus</span>
+        </button>
+
+        <!-- Tab 3: Jurnal (Ikon Catatan Buku) -->
+        <button 
+          type="button" 
+          data-target="tab-journal" 
+          class="nav-tab min-h-[52px] rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-slate-800 font-medium transition"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+          <span class="text-[11px]">Jurnal</span>
+        </button>
+
+      </div>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- POPUP MODAL AJAKAN REFLEKSI (SETELAH SESI POMODORO SELESAI)-->
+    <!-- ========================================================= -->
+    <div id="reflection-modal" class="hidden fixed sm:absolute inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-5">
+      <div class="bg-white w-full max-w-[360px] rounded-3xl p-6 text-center shadow-2xl border border-slate-100 animate-[fadeIn_0.25s_ease-out]">
+        <div class="w-16 h-16 bg-teal-50 text-[#0f766e] rounded-2xl flex items-center justify-center mx-auto mb-4 text-3xl shadow-inner">
+          🎉
+        </div>
+        <h3 id="modal-title" class="text-lg font-extrabold text-slate-800">Sesi Fokus Tuntas!</h3>
+        <p id="modal-desc" class="text-sm text-slate-600 mt-2 leading-relaxed">
+          Kerja bagus! Sebelum lupa, luangkan 1 menit untuk mencatat poin penting yang baru kamu pelajari di Jurnal Refleksi.
+        </p>
+        <div class="mt-5 space-y-2">
+          <button 
+            type="button" 
+            id="modal-go-journal"
+            class="w-full min-h-[46px] bg-[#0f766e] hover:bg-[#115e59] text-white font-bold text-sm rounded-xl shadow-md transition"
+          >
+            Tulis Jurnal Sekarang
+          </button>
+          <button 
+            type="button" 
+            id="modal-close"
+            class="w-full min-h-[44px] bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold text-xs rounded-xl transition"
+          >
+            Nanti Saja
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notifikasi Ringkas -->
+    <div id="toast" class="pointer-events-none opacity-0 transition-opacity duration-300 fixed sm:absolute bottom-24 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg z-40 whitespace-nowrap">
+      Notifikasi
+    </div>
+
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- LOGIKA JAVASCRIPT MURNI (TODO, POMODORO AUDIO, JURNAL)    -->
+  <!-- ========================================================= -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      
+      // ---------------------------------------------------------
+      // 0. INISIALISASI HEADER TANGGAL & TOAST NOTIFIKASI
+      // ---------------------------------------------------------
+      const headerDateEl = document.getElementById('header-date');
+      const now = new Date();
+      const optionsDate = { weekday: 'short', day: 'numeric', month: 'short' };
+      headerDateEl.textContent = now.toLocaleDateString('id-ID', optionsDate);
+
+      let toastTimeout;
+      function showToast(message) {
+        const toastEl = document.getElementById('toast');
+        toastEl.textContent = message;
+        toastEl.classList.remove('opacity-0');
+        toastEl.classList.add('opacity-100');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toastEl.classList.remove('opacity-100');
+          toastEl.classList.add('opacity-0');
+        }, 2200);
+      }
+
+      // ---------------------------------------------------------
+      // 1. SISTEM NAVIGASI BOTTOM BAR (PERGANTIAN TAB INSTAN)
+      // ---------------------------------------------------------
+      const navTabs = document.querySelectorAll('.nav-tab');
+      const tabPanels = document.querySelectorAll('.tab-panel');
+
+      function switchTab(targetId) {
+        // Sembunyikan semua panel tab
+        tabPanels.forEach(panel => {
+          panel.classList.add('hidden');
+        });
+
+        // Tampilkan panel yang dipilih
+        const activePanel = document.getElementById(targetId);
+        if (activePanel) {
+          activePanel.classList.remove('hidden');
+        }
+
+        // Perbarui gaya visual tombol Bottom Bar
+        navTabs.forEach(btn => {
+          if (btn.dataset.target === targetId) {
+            btn.classList.remove('text-slate-500', 'font-medium');
+            btn.classList.add('text-[#0f766e]', 'bg-teal-50', 'font-bold');
+          } else {
+            btn.classList.remove('text-[#0f766e]', 'bg-teal-50', 'font-bold');
+            btn.classList.add('text-slate-500', 'font-medium');
+          }
+        });
+      }
+
+      navTabs.forEach(btn => {
+        btn.addEventListener('click', () => {
+          switchTab(btn.dataset.target);
+        });
+      });
+
+      // ---------------------------------------------------------
+      // 2. FITUR SMART TODO MOBILE & LOCALSTORAGE
+      // ---------------------------------------------------------
+      const STORAGE_TODO_KEY = 'prodhub_todos_v1';
+      let todos = [];
+      let selectedPriority = 'high';
+      let currentFilter = 'all';
+
+      // Muat data awal dari LocalStorage (atau beri contoh tugas awal jika kosong)
+      try {
+        const savedTodos = localStorage.getItem(STORAGE_TODO_KEY);
+        if (savedTodos) {
+          todos = JSON.parse(savedTodos);
+        } else {
+          todos = [
+            { id: Date.now() + 1, title: 'Selesaikan proyek PWA Productivity Hub', priority: 'high', completed: false },
+            { id: Date.now() + 2, title: 'Ringkas materi IPA Bab Listrik Dinamis', priority: 'medium', completed: false },
+            { id: Date.now() + 3, title: 'Rapikan catatan pelajaran Bahasa Inggris', priority: 'low', completed: true }
+          ];
+          saveTodos();
+        }
+      } catch (err) {
+        console.error('Gagal membaca LocalStorage Todo:', err);
+        todos = [];
+      }
+
+      function saveTodos() {
+        try {
+          localStorage.setItem(STORAGE_TODO_KEY, JSON.stringify(todos));
+        } catch (err) {
+          console.error('Gagal menyimpan Todo:', err);
+        }
+      }
+
+      // Pemilih Prioritas Pill
+      const priorityBtns = document.querySelectorAll('.priority-btn');
+      priorityBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedPriority = btn.dataset.priority;
+          priorityBtns.forEach(b => {
+            b.className = 'priority-btn min-h-[44px] rounded-full text-xs font-semibold border transition flex items-center justify-center gap-1.5 bg-white text-slate-600 border-slate-200';
+          });
+
+          if (selectedPriority === 'high') {
+            btn.className = 'priority-btn min-h-[44px] rounded-full text-xs font-semibold border transition flex items-center justify-center gap-1.5 bg-red-50 text-red-600 border-red-300 ring-2 ring-red-500/30';
+          } else if (selectedPriority === 'medium') {
+            btn.className = 'priority-btn min-h-[44px] rounded-full text-xs font-semibold border transition flex items-center justify-center gap-1.5 bg-amber-50 text-amber-700 border-amber-300 ring-2 ring-amber-500/30';
+          } else {
+            btn.className = 'priority-btn min-h-[44px] rounded-full text-xs font-semibold border transition flex items-center justify-center gap-1.5 bg-emerald-50 text-emerald-700 border-emerald-300 ring-2 ring-emerald-500/30';
+          }
+        });
+      });
+
+      // Tambah Tugas Baru
+      const todoForm = document.getElementById('todo-form');
+      const todoInput = document.getElementById('todo-input');
+
+      todoForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = todoInput.value.trim();
+        if (!title) return;
+
+        const newTodo = {
+          id: Date.now(),
+          title: title,
+          priority: selectedPriority,
+          completed: false
+        };
+
+        todos.unshift(newTodo);
+        saveTodos();
+        todoInput.value = '';
+        renderTodos();
+        showToast('Tugas berhasil ditambahkan!');
+      });
+
+      // Filter Kategori Tugas
+      const filterBtns = document.querySelectorAll('.filter-btn');
+      filterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentFilter = btn.dataset.filter;
+          filterBtns.forEach(b => {
+            b.classList.remove('bg-white', 'text-[#0f766e]', 'shadow-sm');
+            b.classList.add('text-slate-600');
+          });
+          btn.classList.remove('text-slate-600');
+          btn.classList.add('bg-white', 'text-[#0f766e]', 'shadow-sm');
+          renderTodos();
+        });
+      });
+
+      // Render Daftar Kartu Tugas
+      function renderTodos() {
+        const listContainer = document.getElementById('todo-list');
+        const totalCount = todos.length;
+        const completedCount = todos.filter(t => t.completed).length;
+        const activeCount = totalCount - completedCount;
+
+        // Update penghitung filter & header
+        document.getElementById('count-all').textContent = totalCount;
+        document.getElementById('count-active').textContent = activeCount;
+        document.getElementById('count-completed').textContent = completedCount;
+        document.getElementById('header-stats').textContent = `${completedCount}/${totalCount} Selesai`;
+
+        // Saring array berdasarkan filter aktif
+        const filteredTodos = todos.filter(todo => {
+          if (currentFilter === 'active') return !todo.completed;
+          if (currentFilter === 'completed') return todo.completed;
+          return true;
+        });
+
+        if (filteredTodos.length === 0) {
+          listContainer.innerHTML = `
+            <div class="bg-white/70 border border-dashed border-slate-200 rounded-2xl p-8 text-center">
+              <p class="text-sm font-semibold text-slate-500">Belum ada tugas di kategori ini</p>
+              <p class="text-xs text-slate-400 mt-1">Tambahkan tugas baru di formulir atas agar belajar lebih terarah.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const priorityBadges = {
+          high: { label: 'Tinggi', dot: 'bg-[#ef4444]', badge: 'bg-red-50 text-red-600 border-red-100' },
+          medium: { label: 'Sedang', dot: 'bg-[#f59e0b]', badge: 'bg-amber-50 text-amber-700 border-amber-100' },
+          low: { label: 'Rendah', dot: 'bg-[#10b981]', badge: 'bg-emerald-50 text-emerald-700 border-emerald-100' }
+        };
+
+        listContainer.innerHTML = '';
+        filteredTodos.forEach(todo => {
+          const pInfo = priorityBadges[todo.priority] || priorityBadges.medium;
+          const card = document.createElement('div');
+          card.className = `bg-white p-3.5 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-3 transition-all duration-200 ${todo.completed ? 'opacity-60 bg-slate-50' : ''}`;
+
+          card.innerHTML = `
+            <!-- Tombol Centang Bulat Ramah Sentuhan -->
+            <button 
+              type="button" 
+              aria-label="Tandai selesai"
+              class="toggle-todo w-11 h-11 rounded-full flex items-center justify-center shrink-0 transition active:scale-90"
+            >
+              <span class="w-6 h-6 rounded-full border-2 flex items-center justify-center transition ${todo.completed ? 'bg-[#14b8a6] border-[#14b8a6] text-white' : 'border-slate-300 bg-white'}">
+                ${todo.completed ? '<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" /></svg>' : ''}
+              </span>
+            </button>
+
+            <!-- Judul Tugas & Label Prioritas -->
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-semibold text-slate-800 break-words leading-snug ${todo.completed ? 'line-through text-slate-400' : ''}">
+                ${escapeHTML(todo.title)}
+              </p>
+              <span class="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${pInfo.badge}">
+                <span class="w-1.5 h-1.5 rounded-full ${pInfo.dot}"></span>
+                Prioritas ${pInfo.label}
+              </span>
+            </div>
+
+            <!-- Tombol Hapus -->
+            <button 
+              type="button" 
+              aria-label="Hapus tugas"
+              class="delete-todo w-11 h-11 rounded-xl text-slate-400 hover:text-red-500 hover:bg-red-50 flex items-center justify-center shrink-0 transition active:scale-90"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          `;
+
+          // Event listener centang tugas
+          card.querySelector('.toggle-todo').addEventListener('click', () => {
+            todo.completed = !todo.completed;
+            saveTodos();
+            renderTodos();
+          });
+
+          // Event listener hapus tugas
+          card.querySelector('.delete-todo').addEventListener('click', () => {
+            todos = todos.filter(t => t.id !== todo.id);
+            saveTodos();
+            renderTodos();
+            showToast('Tugas dihapus');
+          });
+
+          listContainer.appendChild(card);
+        });
+      }
+
+      // ---------------------------------------------------------
+      // 3. PENGATUR WAKTU POMODORO & ALARM WEB AUDIO API
+      // ---------------------------------------------------------
+      const FOCUS_DURATION = 25 * 60; // 25 menit dalam detik
+      const BREAK_DURATION = 5 * 60;  // 5 menit dalam detik
+
+      let currentMode = 'focus'; // 'focus' atau 'break'
+      let totalSeconds = FOCUS_DURATION;
+      let remainingSeconds = FOCUS_DURATION;
+      let timerInterval = null;
+      let isRunning = false;
+
+      const timerDisplay = document.getElementById('timer-display');
+      const timerStatusBadge = document.getElementById('timer-status-badge');
+      const timerSubtitle = document.getElementById('timer-subtitle');
+      const pomodoroRing = document.getElementById('pomodoro-ring');
+      const CIRCUMFERENCE = 2 * Math.PI * 96; // r = 96 -> ~603.19
+
+      const btnStart = document.getElementById('btn-start');
+      const btnPause = document.getElementById('btn-pause');
+      const btnReset = document.getElementById('btn-reset');
+      const modeFocusBtn = document.getElementById('mode-focus');
+      const modeBreakBtn = document.getElementById('mode-break');
+      const btnTestSound = document.getElementById('btn-test-sound');
+
+      const reflectionModal = document.getElementById('reflection-modal');
+      const modalTitle = document.getElementById('modal-title');
+      const modalDesc = document.getElementById('modal-desc');
+      const modalGoJournal = document.getElementById('modal-go-journal');
+      const modalClose = document.getElementById('modal-close');
+
+      // Fungsi Nada Alarm Native menggunakan Web Audio API (tanpa file eksternal)
+      function playAlarmSound() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          const ctx = new AudioCtx();
+
+          // Memainkan 3 nada beep harmonis
+          const notes = [587.33, 783.99, 1046.50]; // D5, G5, C6
+          notes.forEach((freq, index) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, ctx.currentTime + index * 0.22);
+
+            gain.gain.setValueAtTime(0.001, ctx.currentTime + index * 0.22);
+            gain.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + index * 0.22 + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + index * 0.22 + 0.35);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc.start(ctx.currentTime + index * 0.22);
+            osc.stop(ctx.currentTime + index * 0.22 + 0.38);
+          });
+        } catch (err) {
+          console.warn('Web Audio API tidak didukung atau diblokir:', err);
+        }
+      }
+
+      btnTestSound.addEventListener('click', () => {
+        playAlarmSound();
+        showToast('🔔 Nada alarm berbunyi!');
+      });
+
+      function updateTimerUI() {
+        const mins = Math.floor(remainingSeconds / 60);
+        const secs = remainingSeconds % 60;
+        timerDisplay.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+        // Update lingkaran progres SVG
+        const progress = remainingSeconds / totalSeconds;
+        const dashOffset = CIRCUMFERENCE * (1 - progress);
+        pomodoroRing.style.strokeDashoffset = dashOffset;
+      }
+
+      function setMode(mode) {
+        pauseTimer();
+        currentMode = mode;
+        if (mode === 'focus') {
+          totalSeconds = FOCUS_DURATION;
+          remainingSeconds = FOCUS_DURATION;
+          pomodoroRing.setAttribute('stroke', '#14b8a6');
+          timerStatusBadge.textContent = 'Mode Fokus';
+          timerStatusBadge.className = 'text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-teal-50 text-[#0f766e] mb-1';
+          timerSubtitle.textContent = 'Jauhkan gangguan HP sejenak';
+
+          modeFocusBtn.className = 'min-h-[44px] px-2 rounded-xl text-xs font-bold bg-[#0f766e] text-white shadow-sm transition';
+          modeBreakBtn.className = 'min-h-[44px] px-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        } else {
+          totalSeconds = BREAK_DURATION;
+          remainingSeconds = BREAK_DURATION;
+          pomodoroRing.setAttribute('stroke', '#f59e0b');
+          timerStatusBadge.textContent = 'Mode Istirahat';
+          timerStatusBadge.className = 'text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 mb-1';
+          timerSubtitle.textContent = 'Regangkan tubuh & minum air putih';
+
+          modeBreakBtn.className = 'min-h-[44px] px-2 rounded-xl text-xs font-bold bg-amber-500 text-white shadow-sm transition';
+          modeFocusBtn.className = 'min-h-[44px] px-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        }
+        updateTimerUI();
+      }
+
+      function startTimer() {
+        if (isRunning) return;
+        isRunning = true;
+        btnStart.disabled = true;
+        btnStart.classList.add('opacity-50');
+        btnPause.disabled = false;
+
+        timerStatusBadge.textContent = currentMode === 'focus' ? 'Sedang Fokus...' : 'Sedang Istirahat...';
+
+        timerInterval = setInterval(() => {
+          if (remainingSeconds > 0) {
+            remainingSeconds--;
+            updateTimerUI();
+          } else {
+            // Waktu menyentuh 00:00
+            pauseTimer();
+            playAlarmSound();
+
+            if (currentMode === 'focus') {
+              modalTitle.textContent = 'Sesi Fokus 25 Menit Tuntas!';
+              modalDesc.textContent = 'Hebat! Kamu sudah belajar dengan disiplin. Yuk, luangkan 1 menit di Tab Jurnal untuk mencatat pemahamanmu hari ini.';
+              modalGoJournal.classList.remove('hidden');
+            } else {
+              modalTitle.textContent = 'Waktu Istirahat Selesai!';
+              modalDesc.textContent = 'Otak sudah segar kembali. Siap melanjutkan sesi fokus berikutnya?';
+              modalGoJournal.classList.add('hidden');
+            }
+
+            reflectionModal.classList.remove('hidden');
+            setMode(currentMode);
+          }
+        }, 1000);
+      }
+
+      function pauseTimer() {
+        isRunning = false;
+        clearInterval(timerInterval);
+        btnStart.disabled = false;
+        btnStart.classList.remove('opacity-50');
+        btnPause.disabled = true;
+        if (remainingSeconds > 0 && remainingSeconds < totalSeconds) {
+          timerStatusBadge.textContent = 'Dijeda';
+        }
+      }
+
+      function resetTimer() {
+        setMode(currentMode);
+        showToast('Timer diatur ulang');
+      }
+
+      modeFocusBtn.addEventListener('click', () => setMode('focus'));
+      modeBreakBtn.addEventListener('click', () => setMode('break'));
+      btnStart.addEventListener('click', startTimer);
+      btnPause.addEventListener('click', pauseTimer);
+      btnReset.addEventListener('click', resetTimer);
+
+      // Kontrol Popup Ajakan Refleksi
+      modalGoJournal.addEventListener('click', () => {
+        reflectionModal.classList.add('hidden');
+        switchTab('tab-journal');
+      });
+
+      modalClose.addEventListener('click', () => {
+        reflectionModal.classList.add('hidden');
+      });
+
+      // ---------------------------------------------------------
+      // 4. MODUL JURNAL REFLEKSI CEPAT & LOCALSTORAGE
+      // ---------------------------------------------------------
+      const STORAGE_JOURNAL_KEY = 'prodhub_journals_v1';
+      let journals = [];
+
+      const journalForm = document.getElementById('journal-form');
+      const journalDateInput = document.getElementById('journal-date');
+      const journalSubjectInput = document.getElementById('journal-subject');
+      const journalNoteInput = document.getElementById('journal-note');
+
+      // Set tanggal hari ini secara otomatis
+      function setTodayDate() {
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        journalDateInput.value = `${yyyy}-${mm}-${dd}`;
+      }
+      setTodayDate();
+
+      // Muat data riwayat jurnal dari LocalStorage
+      try {
+        const savedJournals = localStorage.getItem(STORAGE_JOURNAL_KEY);
+        if (savedJournals) {
+          journals = JSON.parse(savedJournals);
+        }
+      } catch (err) {
+        console.error('Gagal membaca LocalStorage Jurnal:', err);
+        journals = [];
+      }
+
+      function saveJournals() {
+        try {
+          localStorage.setItem(STORAGE_JOURNAL_KEY, JSON.stringify(journals));
+        } catch (err) {
+          console.error('Gagal menyimpan Jurnal:', err);
+        }
+      }
+
+      journalForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const dateVal = journalDateInput.value;
+        const subjectVal = journalSubjectInput.value;
+        const noteVal = journalNoteInput.value.trim();
+
+        if (!dateVal || !noteVal) return;
+
+        const newEntry = {
+          id: Date.now(),
+          date: dateVal,
+          subject: subjectVal,
+          note: noteVal,
+          createdAt: Date.now()
+        };
+
+        journals.unshift(newEntry);
+        // Urutkan dari tanggal paling baru
+        journals.sort((a, b) => new Date(b.date) - new Date(a.date) || b.createdAt - a.createdAt);
+
+        saveJournals();
+        journalNoteInput.value = '';
+        setTodayDate();
+        renderJournals();
+        showToast('Catatan refleksi tersimpan!');
+      });
+
+      function formatDisplayDate(dateStr) {
+        try {
+          const [y, m, d] = dateStr.split('-');
+          const dateObj = new Date(y, m - 1, d);
+          return dateObj.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+        } catch {
+          return dateStr;
+        }
+      }
+
+      function renderJournals() {
+        const journalListEl = document.getElementById('journal-list');
+        document.getElementById('journal-count').textContent = `${journals.length} Catatan`;
+
+        if (journals.length === 0) {
+          journalListEl.innerHTML = `
+            <div class="bg-white/70 border border-dashed border-slate-200 rounded-2xl p-8 text-center">
+              <p class="text-sm font-semibold text-slate-500">Belum ada catatan refleksi</p>
+              <p class="text-xs text-slate-400 mt-1">Setelah sesi belajar selesai, catat rangkuman singkatmu di atas.</p>
+            </div>
+          `;
+          return;
+        }
+
+        journalListEl.innerHTML = '';
+        journals.forEach(item => {
+          const card = document.createElement('article');
+          card.className = 'bg-white p-4 rounded-2xl border border-slate-100 shadow-xs space-y-2';
+
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-50 text-[#0f766e]">
+                  ${escapeHTML(item.subject)}
+                </span>
+                <time class="block text-[11px] text-slate-400 font-medium mt-1">
+                  ${formatDisplayDate(item.date)}
+                </time>
+              </div>
+              <button 
+                type="button" 
+                aria-label="Hapus catatan"
+                class="delete-journal w-10 h-10 rounded-xl text-slate-400 hover:text-red-500 hover:bg-red-50 flex items-center justify-center shrink-0 transition active:scale-90"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+            <p class="text-sm text-slate-700 leading-relaxed whitespace-pre-line break-words">
+              ${escapeHTML(item.note)}
+            </p>
+          `;
+
+          card.querySelector('.delete-journal').addEventListener('click', () => {
+            journals = journals.filter(j => j.id !== item.id);
+            saveJournals();
+            renderJournals();
+            showToast('Catatan jurnal dihapus');
+          });
+
+          journalListEl.appendChild(card);
+        });
+      }
+
+      // Helper keamanan teks HTML (mencegah XSS)
+      function escapeHTML(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      // Render awal semua komponen
+      renderTodos();
+      updateTimerUI();
+      renderJournals();
+    });
+  </script>
+</body>
+</html>
